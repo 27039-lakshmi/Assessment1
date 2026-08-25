@@ -70,7 +70,7 @@ namespace ToDoApp.Service
         }
         public List<Todo> GetAllTodos()
         {
-            return todoRepo.GetTodos();
+            return todoRepo.GetTodos() ?? new List<Todo>();
         }
 
         public List<Todo> GetUserTodos(Guid userId)

@@ -10,26 +10,36 @@ namespace ToDoApp.Repository
         public void Add(Todo item)
         {
             var todoList = GetTodos();
-            todoList.Add(item);
-            fileHelper.Write(todoList, filepath);
+            if (todoList != null)
+            {
+                todoList.Add(item);
+                fileHelper.Write(todoList, filepath);
+            }
         }
 
         public void Update(Guid taskId,Todo newTodo, out bool isSuccess)
         {
             var todoList = GetTodos();
-            var matchedTodo = todoList.FirstOrDefault(item => item.TaskId == taskId);
-            if (matchedTodo != null)
+            if (todoList != null)
             {
-                matchedTodo.Heading = newTodo.Heading;
-                matchedTodo.Description = newTodo.Description;
-                matchedTodo.Status = newTodo.Status;
-                matchedTodo.Recurrence = newTodo.Recurrence;
-                matchedTodo.TargetDate = newTodo.TargetDate;
-                fileHelper.Write(todoList, filepath);
-                isSuccess = true;
+                var matchedTodo = todoList.FirstOrDefault(item => item.TaskId == taskId);
+                if (matchedTodo != null)
+                {
+                    matchedTodo.Heading = newTodo.Heading;
+                    matchedTodo.Description = newTodo.Description;
+                    matchedTodo.Status = newTodo.Status;
+                    matchedTodo.Recurrence = newTodo.Recurrence;
+                    matchedTodo.TargetDate = newTodo.TargetDate;
+                    fileHelper.Write(todoList, filepath);
+                    isSuccess = true;
+                }
+                else
+                {
+                    isSuccess = false;
+                }
             }
             else
-            { 
+            {
                 isSuccess = false;
             }
         }
@@ -37,6 +47,11 @@ namespace ToDoApp.Repository
         public void Delete(Guid taskId,out bool isSuccess)
         {
             var todoList = GetTodos();
+            if (todoList == null)
+            {
+                isSuccess = false;
+                return; 
+            }
             var matchedTodo = todoList.FirstOrDefault(item => item.TaskId == taskId);
             if (matchedTodo != null)
             {
@@ -49,7 +64,7 @@ namespace ToDoApp.Repository
                 isSuccess = false;
             }
         }
-        public List<Todo> GetTodos()
+        public List<Todo>? GetTodos()
         {
             return fileHelper.Read<Todo>(filepath);
         }

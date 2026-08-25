@@ -10,11 +10,14 @@ namespace ToDoApp.Repository
         public void Add(User user)
         {
             var users = fileHelper.Read<User>(filepath);
-            users.Add(user);
-            fileHelper.Write(users, filepath);
+            if (users != null)
+            {
+                users.Add(user);
+                fileHelper.Write(users, filepath);
+            }
         }
 
-        public List<User> GetAllUsers()
+        public List<User>? GetAllUsers()
         {
             return fileHelper.Read<User>(filepath);
         }

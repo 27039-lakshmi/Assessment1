@@ -74,91 +74,97 @@ namespace ToDoApp.View
         {
             Clear();
             var user = userService.GetUserByUsername(username);
-            DisplayRecentTasks(user);
-            Console.WriteLine("_______________________________\n\n" +
-                              "           DASHBOARD\n" +
-                              "_______________________________\n");
-            Console.WriteLine("Welcome "+ user.EmployeeName);
-            int userChoice;
-            do
+            if (user != null)
             {
-                Console.WriteLine("Enter your choice\n" +
-                                  "[1] add To-Do\n" +
-                                  "[2] edit To-Do\n" +
-                                  "[3] delete To-Do\n" +
-                                  "[4] view\n" +
-                                  "[5] calender\n" +
-                                  "[6] logout");
-                if(!int.TryParse(Console.ReadLine(), out userChoice))
-                {
-                    Console.WriteLine("Choice should be a integer");
-                    continue;
-                }
-                switch (userChoice)
-                {
-                    case 1:
-                        AddTodo(user);
-                        break;
-                    case 2:
-                        var todoList = todoService.GetUserTodos(user.UserId);
-                        DisplayTodo(todoList);
-                        Console.WriteLine("Enter your task number");
-                        if(int.TryParse(Console.ReadLine(),out int index) && index!=0 && index<=todoList.Count)
-                        {
-                            var todo = GetTodoDetails(user);
-                            todoService.UpdateTodo(todoList[index - 1].TaskId, todo,out bool isUpdateSuccess);
-                            if(isUpdateSuccess)
-                            {
-                                Console.WriteLine("Updated successfully");
-                            }
-                            else
-                            {
-                                Console.WriteLine("Update failed");
-                            }
-                        }
-                        else
-                        {
-                            Console.WriteLine("Enter valid task number");
-                        }
-                            break;
-                    case 3:
-                        todoList = todoService.GetUserTodos(user.UserId);
-                        DisplayTodo(todoList);
-                        Console.WriteLine("Enter your task number");
-                        if (int.TryParse(Console.ReadLine(), out index) && index != 0 && index <= todoList.Count)
-                        {
-                            todoService.DeleteTodo(todoList[index - 1].TaskId,out bool isDeletesuccess);
-                            if(isDeletesuccess)
-                            {
-                                Console.WriteLine("Deleted successfully");
-                            }
-                            else
-                            {
-                                Console.WriteLine("Delete failed");
-                            }
-                        }
-                        else
-                        {
-                            Console.WriteLine("Enter valid task number");
-                        }
-                        break;
-                    case 4:
-                        todoList = todoService.GetUserTodos(user.UserId);
-                        DisplayTodo(todoList);
-                        Clear();
-                        break;
-                    case 5:
-                        DisplayCalender(user);
-                        break;
-                    case 6:
-                        return;
-                }
-            } while (userChoice!=5);
-        }
+                DisplayRecentTasks(user);
 
+                Console.WriteLine("_______________________________\n\n" +
+                                  "           DASHBOARD\n" +
+                                  "_______________________________\n");
+                Console.WriteLine("Welcome " + user.EmployeeName);
+                int userChoice;
+                do
+                {
+                    Console.WriteLine("Enter your choice\n" +
+                                      "[1] add To-Do\n" +
+                                      "[2] edit To-Do\n" +
+                                      "[3] delete To-Do\n" +
+                                      "[4] view\n" +
+                                      "[5] calender\n" +
+                                      "[6] logout");
+                    if (!int.TryParse(Console.ReadLine(), out userChoice))
+                    {
+                        Console.WriteLine("Choice should be a integer");
+                        continue;
+                    }
+                    switch (userChoice)
+                    {
+                        case 1:
+                            AddTodo(user);
+                            break;
+                        case 2:
+                            var todoList = todoService.GetUserTodos(user.UserId);
+                            DisplayTodo(todoList);
+                            Console.WriteLine("Enter your task number");
+                            if (int.TryParse(Console.ReadLine(), out int index) && index != 0 && index <= todoList.Count)
+                            {
+                                var todo = GetTodoDetails(user);
+                                if (todo != null)
+                                {
+                                    todoService.UpdateTodo(todoList[index - 1].TaskId, todo, out bool isUpdateSuccess);
+                                    if (isUpdateSuccess)
+                                    {
+                                        Console.WriteLine("Updated successfully");
+                                    }
+                                    else
+                                    {
+                                        Console.WriteLine("Update failed");
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                Console.WriteLine("Enter valid task number");
+                            }
+                            break;
+                        case 3:
+                            todoList = todoService.GetUserTodos(user.UserId);
+                            DisplayTodo(todoList);
+                            Console.WriteLine("Enter your task number");
+                            if (int.TryParse(Console.ReadLine(), out index) && index != 0 && index <= todoList.Count)
+                            {
+                                todoService.DeleteTodo(todoList[index - 1].TaskId, out bool isDeletesuccess);
+                                if (isDeletesuccess)
+                                {
+                                    Console.WriteLine("Deleted successfully");
+                                }
+                                else
+                                {
+                                    Console.WriteLine("Delete failed");
+                                }
+                            }
+                            else
+                            {
+                                Console.WriteLine("Enter valid task number");
+                            }
+                            break;
+                        case 4:
+                            todoList = todoService.GetUserTodos(user.UserId);
+                            DisplayTodo(todoList);
+                            Clear();
+                            break;
+                        case 5:
+                            DisplayCalender(user);
+                            break;
+                        case 6:
+                            return;
+                    }
+                } while (userChoice != 6);
+            }
+        }
         public void DisplayCalender(User user)
         {
-            Console.WriteLine("Choose how you want to select your range" +
+            Console.WriteLine("Choose how you want to select your range\n" +
                               "[1] Day\n" +
                               "[2] Month\n" +
                               "[3] Year\n");
@@ -184,6 +190,7 @@ namespace ToDoApp.View
                     DisplayTodo(filteredTodo);
                     break;
                 case 2:
+
                     break;
                 case 3:
                     break;
@@ -224,7 +231,7 @@ namespace ToDoApp.View
             Console.WriteLine("Todo added successfully");
         }
 
-        public Todo GetTodoDetails(User user)
+        public Todo? GetTodoDetails(User user)
         {
             string heading = GetStringInput("heading",out bool isHeadingValid);
             if (!isHeadingValid) return null;
@@ -303,18 +310,19 @@ namespace ToDoApp.View
         public DateTime GetDateInput(out bool isValid)
         {
             Console.WriteLine($"Enter target date");
-            if(DateTime.TryParse(Console.ReadLine(),out DateTime date) && date > DateTime.Now)
+            if(!DateTime.TryParse(Console.ReadLine(),out DateTime date) && date > DateTime.Now)
             {
-                isValid = true;
-                return date;
-            }
-            isValid = false;
-            return DateTime.MinValue;
+                Console.WriteLine("Date should not be in past");
+                isValid = false;
+                return DateTime.MinValue; 
+            }            
+            isValid = true;
+            return date;
         }
         public string GetStringInput(string inputType,out bool isValid)
         {
             Console.WriteLine($"Enter To Do {inputType}");
-            string input = Console.ReadLine();
+            string input = Console.ReadLine() ?? string.Empty;
             if(!Validator.IsValidText(input))
             {
                 Console.WriteLine($"Invalid {inputType}");
