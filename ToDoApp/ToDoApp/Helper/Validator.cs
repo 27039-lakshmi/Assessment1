@@ -11,5 +11,10 @@
         {
             return name.All(c => char.IsLetter(c) || char.IsWhiteSpace(c));
         }
+
+        public static bool IsValidText(string text)
+        {
+            return !string.IsNullOrWhiteSpace(text);
+        }
     }
 }

@@ -4,14 +4,14 @@ namespace ToDoApp.Models
 {
     public class Todo
     {
-        public Todo(Guid userId, string heading, string description, DateTime targetDate,RecurrenceType recurrence, TodoStatus status)
+        public Todo(Guid userId, string heading, string description, DateTime targetDate,RecurrenceType recurrence, TodoStatus status,DateTime createdAt)
         {
             TaskId = Guid.NewGuid();
             UserId = userId;
             Heading = heading;
             Description = description;
             TargetDate = targetDate;
-            CreatedAt = DateTime.Now;
+            CreatedAt = createdAt;
             Recurrence = recurrence;
             Status = status;
         }

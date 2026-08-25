@@ -74,6 +74,7 @@ namespace ToDoApp.View
         {
             Clear();
             var user = userService.GetUserByUsername(username);
+            DisplayRecentTasks(user);
             Console.WriteLine("_______________________________\n\n" +
                               "           DASHBOARD\n" +
                               "_______________________________\n");
@@ -86,6 +87,7 @@ namespace ToDoApp.View
                                   "[2] edit To-Do\n" +
                                   "[3] delete To-Do\n" +
                                   "[4] view\n" +
+                                  "[5] calender\n" +
                                   "[6] logout");
                 if(!int.TryParse(Console.ReadLine(), out userChoice))
                 {
@@ -146,6 +148,7 @@ namespace ToDoApp.View
                         Clear();
                         break;
                     case 5:
+                        DisplayCalender(user);
                         break;
                     case 6:
                         return;
@@ -153,6 +156,46 @@ namespace ToDoApp.View
             } while (userChoice!=5);
         }
 
+        public void DisplayCalender(User user)
+        {
+            Console.WriteLine("Choose how you want to select your range" +
+                              "[1] Day\n" +
+                              "[2] Month\n" +
+                              "[3] Year\n");
+            if (!int.TryParse(Console.ReadLine(), out int userChoice))
+            {
+                Console.WriteLine("Enter valid integer");
+                return;
+            }
+            switch (userChoice)
+            {
+                case 1:
+                    Console.WriteLine("Enter start date");
+                    if(!DateTime.TryParse(Console.ReadLine(),out DateTime startDate))
+                    {
+                        return;
+                    }
+                    Console.WriteLine("Enter end date");
+                    if (!DateTime.TryParse(Console.ReadLine(), out DateTime endDate))
+                    {
+                        return;
+                    }
+                    var filteredTodo = todoService.GetFilteredTodoByDay(startDate, endDate);
+                    DisplayTodo(filteredTodo);
+                    break;
+                case 2:
+                    break;
+                case 3:
+                    break;
+            }
+        }
+        public void DisplayRecentTasks(User user)
+        {
+            var userTodoList = todoService.GetUserTodos(user.UserId);
+            var recentTasks = todoService.GetRecentTasks(userTodoList).Take(2).ToList();
+            Console.WriteLine("Recently added tasks");
+            DisplayTodo(recentTasks);
+        }
         public void DisplayTodo(List<Todo> todos)
         {
             if(!todos.Any())
@@ -183,13 +226,17 @@ namespace ToDoApp.View
 
         public Todo GetTodoDetails(User user)
         {
-            string heading = GetStringInput("heading");
-            string description = GetStringInput("description");
+            string heading = GetStringInput("heading",out bool isHeadingValid);
+            if (!isHeadingValid) return null;
+            string description = GetStringInput("description",out bool isDescriptionValid);
+            if (!isDescriptionValid) return null;
             DateTime targetDate = GetDateInput(out bool isDateValid);
             if (!isDateValid) return null;
             RecurrenceType recurrence = GetRecurrenceType(out bool isRecurrenceTypeValid);
             if (!isRecurrenceTypeValid) return null;
-            return new Todo(user.UserId, heading, description, targetDate, recurrence, TodoStatus.Inprogress);
+            TodoStatus status = GetStatus(out bool isStatusValid);
+            if (!isStatusValid) return null;
+            return new Todo(user.UserId, heading, description, targetDate, recurrence, status,DateTime.Now);
         }
 
         public RecurrenceType GetRecurrenceType(out bool isValid)
@@ -225,9 +272,37 @@ namespace ToDoApp.View
                     return RecurrenceType.Invalid;
             }
         }
+
+        public TodoStatus GetStatus(out bool isValid)
+        {
+            Console.WriteLine("Enter your status\n" +
+                              "[1] Inprogress\n" +
+                              "[2] Completed\n" +
+                              "[3] Failed\n");
+            TodoStatus userInput;
+            if (!int.TryParse(Console.ReadLine(), out int userChoice))
+            {
+                Console.WriteLine("Choice must be a integer");
+                isValid = false;
+                return TodoStatus.Invalid;
+            }
+            isValid = true;
+            userInput = (TodoStatus)userChoice;
+            switch (userInput)
+            {
+                case TodoStatus.Inprogress:
+                    return TodoStatus.Inprogress;
+                case TodoStatus.Completed:
+                    return TodoStatus.Completed;
+                case TodoStatus.Failed:
+                    return TodoStatus.Failed;
+                default:
+                    return TodoStatus.Invalid;
+            }
+        }
         public DateTime GetDateInput(out bool isValid)
         {
-            Console.WriteLine("Enter target date");
+            Console.WriteLine($"Enter target date");
             if(DateTime.TryParse(Console.ReadLine(),out DateTime date) && date > DateTime.Now)
             {
                 isValid = true;
@@ -236,10 +311,18 @@ namespace ToDoApp.View
             isValid = false;
             return DateTime.MinValue;
         }
-        public string GetStringInput(string inputType)
+        public string GetStringInput(string inputType,out bool isValid)
         {
             Console.WriteLine($"Enter To Do {inputType}");
-            return Console.ReadLine() ?? string.Empty;
+            string input = Console.ReadLine();
+            if(!Validator.IsValidText(input))
+            {
+                Console.WriteLine($"Invalid {inputType}");
+                isValid = false;
+                return string.Empty;
+            }
+            isValid = true;
+            return input;
         }
         public void SignupPage()
         {
