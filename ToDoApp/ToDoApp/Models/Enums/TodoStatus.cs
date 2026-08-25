@@ -1,6 +1,6 @@
 ﻿namespace ToDoApp.Models.Enums
 {
-    public enum TaskStatus
+    public enum TodoStatus
     {
         Inprogress = 0,
         Completed = 1,

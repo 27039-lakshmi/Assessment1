@@ -1,6 +1,9 @@
 ﻿using ToDoApp.Models;
 using ToDoApp.Service;
 using ToDoApp.Helper;
+using System.Threading.Channels;
+using System.Runtime;
+using ToDoApp.Models.Enums;
 namespace ToDoApp.View
 {
     public class UserViewer
@@ -44,6 +47,10 @@ namespace ToDoApp.View
 
         public void LoginPage()
         {
+            Clear();
+            Console.WriteLine("_______________________________\n\n" +
+                              "              LOGIN\n" +
+                              "_______________________________\n\n");
             string userName = GetUserName(out bool isValidUserName, "login");
             if (!isValidUserName) return;
             if (!userService.DoesUsernameExist(userName))
@@ -53,9 +60,13 @@ namespace ToDoApp.View
             }
             string password = GetPassword(out bool isValidPassword);
             if (!isValidPassword) return;
-            if (userService.IsPasswordValid(userName,password))
+            if (userService.IsPasswordValid(userName, password))
             {
                 DisplayDashboard(userName);
+            }
+            else
+            {
+                Console.WriteLine("Incorrect password");
             }
         }
 
@@ -63,10 +74,179 @@ namespace ToDoApp.View
         {
             Clear();
             var user = userService.GetUserByUsername(username);
-            Console.WriteLine(user.EmployeeName);
+            Console.WriteLine("_______________________________\n\n" +
+                              "           DASHBOARD\n" +
+                              "_______________________________\n");
+            Console.WriteLine("Welcome "+ user.EmployeeName);
+            int userChoice;
+            do
+            {
+                Console.WriteLine("Enter your choice\n" +
+                                  "[1] add To-Do\n" +
+                                  "[2] edit To-Do\n" +
+                                  "[3] delete To-Do\n" +
+                                  "[4] view\n" +
+                                  "[6] logout");
+                if(!int.TryParse(Console.ReadLine(), out userChoice))
+                {
+                    Console.WriteLine("Choice should be a integer");
+                    continue;
+                }
+                switch (userChoice)
+                {
+                    case 1:
+                        AddTodo(user);
+                        break;
+                    case 2:
+                        var todoList = todoService.GetUserTodos(user.UserId);
+                        DisplayTodo(todoList);
+                        Console.WriteLine("Enter your task number");
+                        if(int.TryParse(Console.ReadLine(),out int index) && index!=0 && index<=todoList.Count)
+                        {
+                            var todo = GetTodoDetails(user);
+                            todoService.UpdateTodo(todoList[index - 1].TaskId, todo,out bool isUpdateSuccess);
+                            if(isUpdateSuccess)
+                            {
+                                Console.WriteLine("Updated successfully");
+                            }
+                            else
+                            {
+                                Console.WriteLine("Update failed");
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine("Enter valid task number");
+                        }
+                            break;
+                    case 3:
+                        todoList = todoService.GetUserTodos(user.UserId);
+                        DisplayTodo(todoList);
+                        Console.WriteLine("Enter your task number");
+                        if (int.TryParse(Console.ReadLine(), out index) && index != 0 && index <= todoList.Count)
+                        {
+                            todoService.DeleteTodo(todoList[index - 1].TaskId,out bool isDeletesuccess);
+                            if(isDeletesuccess)
+                            {
+                                Console.WriteLine("Deleted successfully");
+                            }
+                            else
+                            {
+                                Console.WriteLine("Delete failed");
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine("Enter valid task number");
+                        }
+                        break;
+                    case 4:
+                        todoList = todoService.GetUserTodos(user.UserId);
+                        DisplayTodo(todoList);
+                        Clear();
+                        break;
+                    case 5:
+                        break;
+                    case 6:
+                        return;
+                }
+            } while (userChoice!=5);
+        }
+
+        public void DisplayTodo(List<Todo> todos)
+        {
+            if(!todos.Any())
+            {
+                Console.WriteLine("List is empty");
+            }
+            for(int i=0;i< todos.Count;i++)
+            {
+                Console.WriteLine("Task: "+(i+1));
+                Console.WriteLine("Task Heading: " + todos[i].Heading);
+                Console.WriteLine("Task Description: " + todos[i].Description);
+                Console.WriteLine("Target Date: " + todos[i].TargetDate);
+                Console.WriteLine("Task Recurrence: " + todos[i].Recurrence.ToString());
+                Console.WriteLine("Task status: " + todos[i].Status.ToString());
+            }
+        }
+        public void AddTodo(User user)
+        {
+            var todo = GetTodoDetails(user);
+            if (todo == null)
+            {
+                Console.WriteLine("Adding todo failed");
+                return;
+            }
+            todoService.AddTodo(todo);
+            Console.WriteLine("Todo added successfully");
+        }
+
+        public Todo GetTodoDetails(User user)
+        {
+            string heading = GetStringInput("heading");
+            string description = GetStringInput("description");
+            DateTime targetDate = GetDateInput(out bool isDateValid);
+            if (!isDateValid) return null;
+            RecurrenceType recurrence = GetRecurrenceType(out bool isRecurrenceTypeValid);
+            if (!isRecurrenceTypeValid) return null;
+            return new Todo(user.UserId, heading, description, targetDate, recurrence, TodoStatus.Inprogress);
+        }
+
+        public RecurrenceType GetRecurrenceType(out bool isValid)
+        {
+            Console.WriteLine("Enter your recurrence type\n" +
+                              "[0] None\n" +
+                              "[1] Daily\n" +
+                              "[2] Weekly\n" +
+                              "[3] Monthly\n" +
+                              "[4] Yearly\n");
+            RecurrenceType userInput;
+            if(!int.TryParse(Console.ReadLine(),out int userChoice))
+            {
+                Console.WriteLine("Choice must be a integer");
+                isValid = false;
+                return RecurrenceType.Invalid;
+            }
+            isValid = true;
+            userInput = (RecurrenceType)userChoice;
+            switch (userInput)
+            {
+                case RecurrenceType.None:
+                    return RecurrenceType.None;
+                case RecurrenceType.Daily:
+                    return RecurrenceType.Daily;
+                case RecurrenceType.Weekly:
+                    return RecurrenceType.Weekly;
+                case RecurrenceType.Monthly:
+                    return RecurrenceType.Monthly;
+                case RecurrenceType.Yearly:
+                    return RecurrenceType.Yearly;
+                default:
+                    return RecurrenceType.Invalid;
+            }
+        }
+        public DateTime GetDateInput(out bool isValid)
+        {
+            Console.WriteLine("Enter target date");
+            if(DateTime.TryParse(Console.ReadLine(),out DateTime date) && date > DateTime.Now)
+            {
+                isValid = true;
+                return date;
+            }
+            isValid = false;
+            return DateTime.MinValue;
+        }
+        public string GetStringInput(string inputType)
+        {
+            Console.WriteLine($"Enter To Do {inputType}");
+            return Console.ReadLine() ?? string.Empty;
         }
         public void SignupPage()
         {
+            Clear();
+            Console.WriteLine("_______________________________\n\n" +
+                              "            SIGNUP               \n" +
+                              "_______________________________\n\n");
             User? user= GetUserDetails();
             if (user == null)
             {
